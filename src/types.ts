@@ -1,0 +1,44 @@
+export type Severity = "critical" | "high" | "medium" | "low" | "info";
+
+export interface Finding {
+  probeId: string;
+  category: string;
+  severity: Severity;
+  title: string;
+  resource: string;
+  line?: number;
+  evidenceMasked: string;
+  remediation: string;
+  /** stable identity for de-dup across scans */
+  fingerprint: string;
+  meta?: Record<string, string | number | boolean>;
+}
+
+export interface ProbeContext {
+  root: string;
+  home: string;
+  /** allowlisted value regexes (compiled) */
+  isAllowlisted: (value: string) => boolean;
+  /** baseline ignore fingerprints loaded from db */
+  ignored: Set<string>;
+  /** emit progress to the user */
+  log: (msg: string) => void;
+}
+
+export interface Probe {
+  id: string;
+  category: string;
+  platforms: string[]; // "darwin" | "linux" | "*"
+  description: string;
+  run(ctx: ProbeContext): Promise<Finding[]>;
+}
+
+export const SEVERITY_ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
+
+export const SEVERITY_WEIGHT: Record<Severity, number> = {
+  critical: 25,
+  high: 12,
+  medium: 5,
+  low: 2,
+  info: 0,
+};

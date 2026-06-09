@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.db
+*.db-journal
+.sniffr/
+release.html
+report.md
+.DS_Store
