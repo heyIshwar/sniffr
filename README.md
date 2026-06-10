@@ -2,60 +2,76 @@
 
 Machine security analysis system. Point it at a machine; pluggable **probes** sniff for leaked AI/cloud/VCS keys, weak file permissions, secrets committed to git, and host posture (FileVault / Gatekeeper / SIP / firewall). Everything lands in one **SQLite** database, gets a severity-weighted **posture score**, and renders a single-file **`release.html`** dashboard.
 
-> Secret-leak detection is one module. New checks plug in as probes without touching the core.
+> **Node** is the primary CLI (`npx`). **Rust** is the performance twin for benchmarks and parity tests.
 
 ## Layout
 
 ```
 sniffr/
-  rules/secrets.rules.json   # shared detector pack (Node + Go both read this)
-  src/                       # Node/TypeScript flavor (working)
-  go/                        # Go flavor (stub — needs `go install`)
+  rules/secrets.rules.json   # shared detector pack (Node + Rust)
+  schemas/report.v1.json     # JSON report schema for agents
+  src/                       # Node/TypeScript (primary)
+  rust/                      # Rust performance twin
+  testdata/                  # parity fixtures
+  scripts/bench.sh           # Node vs Rust benchmark
+  AGENTS.md                  # AI agent contract
 ```
 
-## Run with npx (no clone needed)
+## Run with npx
 
 ```bash
-npx github:heyIshwar/sniffr audit ~/projects
-npx github:heyIshwar/sniffr probes
+npx github:heyIshwar/sniffr audit .
+npx github:heyIshwar/sniffr scope suggest --format json
+npx github:heyIshwar/sniffr audit . --format json --fail-on high --quiet --out report.json
 ```
 
-Or install once, then use `sniffr` directly:
+## Scope
+
+Default scan root is **current directory** if no path given.
 
 ```bash
-npm install -g github:heyIshwar/sniffr
-sniffr audit ~/projects
+sniffr audit .                              # cwd (default)
+sniffr audit . --scope repo                 # nearest git root
+sniffr audit ~/projects --scope workspace   # all git repos under path
+sniffr scope suggest --format json          # suggest dirs (no scan)
+sniffr audit . --dry-run --format json      # show resolved scope only
+sniffr audit . --include ../app --exclude node_modules
 ```
 
-## Quickstart (from source)
+| Profile | Scans |
+|---|---|
+| `project` | given root (default) |
+| `repo` | nearest git root |
+| `workspace` | git repos under root |
+| `dev` | `~/projects`, `~/code`, … if present |
 
-```bash
-git clone https://github.com/heyIshwar/sniffr.git && cd sniffr
-npm install
-npm run build
-npm link            # exposes `sniffr` + `npx sniffr` globally (no registry needed)
+## Output formats
 
-npx sniffr audit ~/projects
-npx sniffr probes
-```
+Global flags: `--format text|json|sarif|md`, `--out <path>`, `--fail-on <severity>`, `--quiet`
 
-`sniffr <cmd>` works too (same global bin). During development: `npm run dev -- audit ~/projects` (via `tsx`).
+| Format | When |
+|---|---|
+| `json` | agents / automation — full `sniffr/report/v1` envelope |
+| `sarif` | CI / code scanning |
+| `md` | readable report |
+| `text` | terminal (default) |
 
-To unlink later: `npm unlink -g sniffr`.
+See [AGENTS.md](AGENTS.md) and [schemas/report.v1.json](schemas/report.v1.json).
 
 ## Commands
 
 | Command | What |
 |---|---|
-| `sniffr audit [root]` | Run all enabled probes -> score -> render dashboard |
+| `sniffr audit [root]` | Run all enabled probes → score → dashboard |
 | `sniffr scan secrets perms` | Run a subset of probes |
-| `sniffr score` | Latest posture score + per-category breakdown |
-| `sniffr findings --severity critical` | Query findings from the latest scan |
-| `sniffr probes` | List probes + enabled state |
-| `sniffr config list\|get\|set` | Config, stored in SQLite (not dotfiles) |
-| `sniffr ignore add <fingerprint>` | Baseline allowlist (in db) |
-| `sniffr export --format sarif\|json\|md` | On-demand export from db |
-| `sniffr remediate [--apply]` | Fix perms / guidance; dry-run by default |
+| `sniffr scope suggest [root]` | Suggest scan targets (no scan) |
+| `sniffr score` | Latest posture score |
+| `sniffr findings --severity critical` | Query latest findings |
+| `sniffr probes` | List probes |
+| `sniffr config list\|get\|set` | Config in SQLite |
+| `sniffr ignore add <fingerprint>` | Baseline allowlist |
+| `sniffr export --format json-report\|sarif\|md` | Export latest scan |
+| `sniffr remediate [--apply]` | Fix perms (dry-run default) |
 
 Global: `--db <path>` (default `~/.sniffr/sniffr.db`).
 
@@ -63,30 +79,37 @@ Global: `--db <path>` (default `~/.sniffr/sniffr.db`).
 
 | Probe | Category | Sniffs |
 |---|---|---|
-| `secrets` | Credentials | AI/cloud/VCS keys, tokens, private keys, DB URLs (keyword pre-filter + regex + entropy) |
-| `perms` | Filesystem | `.env`/key/credential files readable by group/other |
+| `secrets` | Credentials | AI/cloud/VCS keys, tokens, private keys |
+| `perms` | Filesystem | `.env`/key files readable by group/other |
 | `git-expose` | Credentials | Secret files tracked in git |
 | `macos-posture` | Encryption | FileVault, Gatekeeper, SIP, firewall |
 
-Add a probe: implement the `Probe` interface (`src/types.ts`), register it in `src/registry.ts`. No core change.
+macOS-first: `macos-posture` is Darwin-only. Rust v0.2 implements the first three probes only.
 
-> macOS-first today: `macos-posture` only runs on Darwin; other probes are cross-platform.
+## Rust flavor (bench)
 
-## Data model (SQLite)
+```bash
+cd rust && cargo build --release
+./target/release/sniffr-rs audit ../testdata/fixture --format json --quiet
+./scripts/bench.sh testdata/fixture
+```
 
-`scans` · `findings` (de-duped by fingerprint, history via scan links) · `posture` (score trend) · `config` · `ignores`.
+Same rules, fingerprints, and SQLite schema as Node.
 
 ## Safety
 
-- Secrets are **masked** before storage (e.g. `sk-or-v1-a…b1c2d3`); the raw value is never persisted or logged.
+- Secrets are **masked** before storage; raw values never persisted or logged.
 - `sniffr.db` and `release.html` are written `chmod 600`.
 - `remediate` is **dry-run** unless `--apply`.
-- Live verification (planned `--verify`) is read-only and opt-in.
+- Use `.sniffrignore` at scan root to exclude paths.
 
-## Status
+## Quickstart (from source)
 
-- Node flavor: working (`audit`, `scan`, `score`, `findings`, `probes`, `config`, `ignore`, `export`, `remediate`, HTML render).
-- Go flavor: stub. Install Go (`brew install go`) then build `go/` for a single static binary using the same `rules/` pack and SQLite schema.
-- Planned: live `--verify`, `serve` web UI, `github` remote scan, SSH/network/persistence probes, npm registry publish (today `npx github:heyIshwar/sniffr` works without the registry).
+```bash
+git clone https://github.com/heyIshwar/sniffr.git && cd sniffr
+npm install && npm run build
+npm link
+sniffr audit .
+```
 
 License: Apache-2.0

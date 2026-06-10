@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS scans (
   root TEXT,
   flavor TEXT,
   probes_run TEXT,
+  scope_json TEXT,
   posture_score INTEGER,
   crit INTEGER DEFAULT 0,
   high INTEGER DEFAULT 0,
@@ -77,6 +78,7 @@ const DEFAULT_CONFIG: Record<string, string> = {
   "render.md.path": join(homedir(), ".sniffr", "report.md"),
   "verify": "false",
   "enabled.probes": "*",
+  "scope.respectGitignore": "true",
 };
 
 export function openDb(path = defaultDbPath()): DB {
@@ -84,6 +86,11 @@ export function openDb(path = defaultDbPath()): DB {
   const db = new Database(path);
   db.pragma("journal_mode = WAL");
   db.exec(SCHEMA);
+  try {
+    db.exec("ALTER TABLE scans ADD COLUMN scope_json TEXT");
+  } catch {
+    /* already migrated */
+  }
   const ins = db.prepare("INSERT OR IGNORE INTO config(key,value) VALUES (?,?)");
   for (const [k, v] of Object.entries(DEFAULT_CONFIG)) ins.run(k, v);
   try {
@@ -124,11 +131,18 @@ export function loadIgnored(db: DB): Set<string> {
 
 export function startScan(
   db: DB,
-  info: { host: string; os: string; root: string; flavor: string; probes: string[] }
+  info: {
+    host: string;
+    os: string;
+    root: string;
+    flavor: string;
+    probes: string[];
+    scopeJson?: string;
+  }
 ): number {
   const r = db
     .prepare(
-      "INSERT INTO scans(started_at,host,os,root,flavor,probes_run) VALUES(?,?,?,?,?,?)"
+      "INSERT INTO scans(started_at,host,os,root,flavor,probes_run,scope_json) VALUES(?,?,?,?,?,?,?)"
     )
     .run(
       new Date().toISOString(),
@@ -136,7 +150,8 @@ export function startScan(
       info.os,
       info.root,
       info.flavor,
-      info.probes.join(",")
+      info.probes.join(","),
+      info.scopeJson ?? null
     );
   return Number(r.lastInsertRowid);
 }
@@ -229,6 +244,7 @@ export interface FindingRow {
   verified: string | null;
   status: string;
   last_scan_id: number;
+  meta: string | null;
 }
 
 export function findingsForScan(db: DB, scanId: number): FindingRow[] {

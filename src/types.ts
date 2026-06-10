@@ -1,5 +1,19 @@
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
+export interface FileEntry {
+  abs: string;
+  rel: string;
+  root: string;
+  size: number;
+  mode: number;
+}
+
+export interface ScopeInfo {
+  profile: string;
+  roots: string[];
+  excludes: string[];
+}
+
 export interface Finding {
   probeId: string;
   category: string;
@@ -16,7 +30,9 @@ export interface Finding {
 
 export interface ProbeContext {
   root: string;
+  roots: string[];
   home: string;
+  files: FileEntry[];
   /** allowlisted value regexes (compiled) */
   isAllowlisted: (value: string) => boolean;
   /** baseline ignore fingerprints loaded from db */

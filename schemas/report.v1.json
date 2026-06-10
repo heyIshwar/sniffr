@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sniffr/report/v1",
+  "title": "sniffr scan report",
+  "type": "object",
+  "required": ["$schema", "scan", "posture", "findings"],
+  "properties": {
+    "$schema": { "const": "sniffr/report/v1" },
+    "scan": {
+      "type": "object",
+      "required": ["id", "root", "probes", "flavor"],
+      "properties": {
+        "id": { "type": "integer" },
+        "startedAt": { "type": "string" },
+        "finishedAt": { "type": "string" },
+        "root": { "type": "string" },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "profile": { "type": "string" },
+            "roots": { "type": "array", "items": { "type": "string" } },
+            "excludes": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "probes": { "type": "array", "items": { "type": "string" } },
+        "host": { "type": "string" },
+        "os": { "type": "string" },
+        "flavor": { "enum": ["node", "rust"] },
+        "filesScanned": { "type": "integer" }
+      }
+    },
+    "posture": {
+      "type": "object",
+      "properties": {
+        "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "grade": { "type": "string" },
+        "counts": {
+          "type": "object",
+          "properties": {
+            "critical": { "type": "integer" },
+            "high": { "type": "integer" },
+            "medium": { "type": "integer" },
+            "low": { "type": "integer" },
+            "info": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fingerprint", "probeId", "severity", "title", "resource", "evidenceMasked"],
+        "properties": {
+          "fingerprint": { "type": "string", "minLength": 16, "maxLength": 16 },
+          "probeId": { "type": "string" },
+          "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+          "title": { "type": "string" },
+          "resource": { "type": "string" },
+          "line": { "type": "integer" },
+          "evidenceMasked": { "type": "string" },
+          "remediation": { "type": "string" },
+          "status": { "type": "string" },
+          "meta": { "type": "object" }
+        }
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": { "enum": ["chmod", "rotate", "manual"] },
+          "target": { "type": "string" },
+          "command": { "type": "string" },
+          "auto": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

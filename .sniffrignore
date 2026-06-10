@@ -1,0 +1,9 @@
+# Default sniffr exclusions (also loaded from .sniffrignore in scan root)
+node_modules/
+dist/
+build/
+.git/
+target/
+vendor/
+coverage/
+*.lock

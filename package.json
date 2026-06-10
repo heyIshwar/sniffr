@@ -1,6 +1,6 @@
 {
   "name": "sniffr",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Machine security analysis system — sniffs leaked AI/cloud keys, weak permissions, git exposure and host posture. SQLite-backed, renders a release.html dashboard.",
   "type": "module",
   "repository": {
