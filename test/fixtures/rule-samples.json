@@ -1,0 +1,358 @@
+{
+  "openai-key": {
+    "true": ["OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789ABCD"],
+    "false": ["OPENAI_API_KEY=sk-your-key-here", "OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxx"]
+  },
+  "anthropic-key": {
+    "true": ["ANTHROPIC_API_KEY=sk-ant-api03-abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["ANTHROPIC_API_KEY=sk-ant-your-key-here-xxxx", "token=sk-ant-xxx"]
+  },
+  "openrouter-key": {
+    "true": ["OPENROUTER_API_KEY=sk-or-v1-abcdefghijklmnopqrstuvwxyz0123456789abcdef"],
+    "false": ["OPENROUTER_API_KEY=sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "google-api-key": {
+    "true": ["GOOGLE_API_KEY=AIzaSyA1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q"],
+    "false": ["GOOGLE_API_KEY=AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", "AIzaShort"]
+  },
+  "huggingface-token": {
+    "true": ["HF_TOKEN=hf_abcdefghijklmnopqrstuvwxyzABCDEFGH"],
+    "false": ["HF_TOKEN=hf_your_token_here_xxxxxxxxxxxx"]
+  },
+  "groq-key": {
+    "true": ["GROQ_API_KEY=gsk_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN"],
+    "false": ["GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "replicate-token": {
+    "true": ["REPLICATE_API_TOKEN=r8_abcdefghijklmnopqrstuvwxyzABCDEF"],
+    "false": ["REPLICATE_API_TOKEN=r8_your_token_here_xxxxxxxxxx"]
+  },
+  "mistral-key": {
+    "true": ["mistral_api_key=abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["mistral_api_key=your_mistral_key_here_xxx"]
+  },
+  "deepseek-key": {
+    "true": ["deepseek_api_key=sk-abcdefghijklmnopqrstuv"],
+    "false": ["deepseek_api_key=your_key_here"]
+  },
+  "cohere-key": {
+    "true": ["COHERE_API_KEY=co_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN"],
+    "false": ["COHERE_API_KEY=co_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "xai-key": {
+    "true": ["XAI_API_KEY=xai-abcdefghijklmnopqrstuvwx"],
+    "false": ["XAI_API_KEY=xai-your-key-here"]
+  },
+  "perplexity-key": {
+    "true": ["PPLX_KEY=pplx-abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["PPLX_KEY=pplx-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "together-key": {
+    "true": ["together_api_key=abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["together_api_key=your_together_key_here"]
+  },
+  "fireworks-key": {
+    "true": ["FIREWORKS_API_KEY=fw_abcdefghijklmnopqrstuvwx"],
+    "false": ["FIREWORKS_API_KEY=fw_xxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "cerebras-key": {
+    "true": ["CEREBRAS_API_KEY=csk-abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["CEREBRAS_API_KEY=csk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "langsmith-key": {
+    "true": ["LANGCHAIN_API_KEY=lsv2_pt_abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["LANGCHAIN_API_KEY=lsv2_pt_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "pinecone-key": {
+    "true": ["PINECONE_API_KEY=pcsk_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOP"],
+    "false": ["PINECONE_API_KEY=pcsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "elevenlabs-key": {
+    "true": ["eleven_labs_api_key=sk_abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["eleven_labs_api_key=your_key_here"]
+  },
+  "voyage-key": {
+    "true": ["VOYAGE_API_KEY=pa-abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["VOYAGE_API_KEY=pa-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "stability-key": {
+    "true": ["stability_api_key=sk-abcdefghijklmnopqrstuv"],
+    "false": ["stability_api_key=your_key"]
+  },
+  "github-pat-classic": {
+    "true": ["GITHUB_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789"],
+    "false": ["GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "ghp_short"]
+  },
+  "github-oauth": {
+    "true": ["token=gho_abcdefghijklmnopqrstuvwxyz0123456789"],
+    "false": ["token=gho_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "github-app": {
+    "true": ["token=ghs_abcdefghijklmnopqrstuvwxyz0123456789"],
+    "false": ["token=ghs_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "github-refresh": {
+    "true": ["token=ghr_abcdefghijklmnopqrstuvwxyz0123456789"],
+    "false": ["token=ghr_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "github-user-to-server": {
+    "true": ["token=ghu_abcdefghijklmnopqrstuvwxyz0123456789"],
+    "false": ["token=ghu_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "github-pat-fine": {
+    "true": ["GITHUB_TOKEN=github_pat_11AAAAAAA0abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ012345"],
+    "false": ["GITHUB_TOKEN=github_pat_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "gitlab-pat": {
+    "true": ["GITLAB_TOKEN=glpat-abcdefghijklmnopqrst"],
+    "false": ["GITLAB_TOKEN=glpat-xxxxxxxxxxxxxxxxxxxx"]
+  },
+  "gitlab-runner-auth": {
+    "true": ["token=glrt-abcdefghijklmnopqrst"],
+    "false": ["token=glrt-xxxxxxxxxxxxxxxxxxxx"]
+  },
+  "gitlab-deploy": {
+    "true": ["token=gldt-abcdefghijklmnopqrst"],
+    "false": ["token=gldt-xxxxxxxxxxxxxxxxxxxx"]
+  },
+  "gitlab-pipeline-trigger": {
+    "true": ["token=glptt-abcdefghijklmnopqrst"],
+    "false": ["token=glptt-xxxxxxxxxxxxxxxxxxxx"]
+  },
+  "gitlab-scim": {
+    "true": ["token=glsoat-abcdefghijklmnopqrst"],
+    "false": ["token=glsoat-xxxxxxxxxxxxxxxxxxxx"]
+  },
+  "bitbucket-pat": {
+    "true": ["BITBUCKET_TOKEN=ATBB1234567890abcdefghijklmnop"],
+    "false": ["BITBUCKET_TOKEN=short"]
+  },
+  "azure-devops-pat": {
+    "true": ["azure_devops_pat=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"],
+    "false": ["azure_devops_pat=your_pat_here"]
+  },
+  "aws-access-key": {
+    "true": ["AWS_ACCESS_KEY_ID=AKIA7K3M9P2X4N8Q1R5T"],
+    "false": ["AWS_ACCESS_KEY_ID=AKIATOOSHORT", "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE"]
+  },
+  "aws-secret-key": {
+    "true": ["aws_secret_access_key=wJalrXUtnFEMI/K7MDENG/bPxRfiCYKEYVALUEXZ"],
+    "false": ["aws_secret_access_key=your_secret_here_xxxxxxxxxxxx", "aws_secret_access_key=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"]
+  },
+  "aws-session-token": {
+    "true": ["aws_session_token=FwoGZXIvYXdzEHabcdef012345GHIJKLmnopQRstUVwxYZ0123456789plusMORECHARS=======abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["aws_session_token=short"]
+  },
+  "gcp-service-account": {
+    "true": ["{\"type\": \"service_account\", \"project_id\": \"x\"}"],
+    "false": ["{\"type\": \"authorized_user\"}"]
+  },
+  "azure-client-secret": {
+    "true": ["azure_client_secret=\"abcdefghijklmnopqrstuvwxyz012345~abc\""],
+    "false": ["azure_client_secret=\"your_secret\""]
+  },
+  "azure-storage-conn": {
+    "true": ["DefaultEndpointsProtocol=https;AccountName=myacct;AccountKey=abcdefghijklmnopqrstuvwxyz0123456789+/AB==;EndpointSuffix=core.windows.net"],
+    "false": ["DefaultEndpointsProtocol=https;AccountName=myacct"]
+  },
+  "cloudflare-api-token": {
+    "true": ["cloudflare_api_token=abcdefghijklmnopqrstuvwxyz0123456789ABCD"],
+    "false": ["cloudflare_api_token=your_token_here"]
+  },
+  "cloudflare-global-key": {
+    "true": ["cloudflare_global_api_key=0123456789abcdef0123456789abcdef01234"],
+    "false": ["cloudflare_global_api_key=short"]
+  },
+  "digitalocean-pat": {
+    "true": ["DO_TOKEN=dop_v1_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"],
+    "false": ["DO_TOKEN=dop_v1_xxxx"]
+  },
+  "hetzner-token": {
+    "true": ["hetzner_api_token=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"],
+    "false": ["hetzner_api_token=short"]
+  },
+  "npm-token": {
+    "true": ["NPM_TOKEN=npm_abcdefghijklmnopqrstuvwxyz0123456789"],
+    "false": ["NPM_TOKEN=npm_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+  },
+  "pypi-token": {
+    "true": ["PYPI_TOKEN=pypi-AgEIcHlwaS5vcmcABC123xyzTOKENbase64encodedValueHereABCDEFGHIJKLMNOPQRST"],
+    "false": ["PYPI_TOKEN=pypi-short"]
+  },
+  "rubygems-key": {
+    "true": ["RUBYGEMS_KEY=rubygems_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUV"],
+    "false": ["RUBYGEMS_KEY=rubygems_short"]
+  },
+  "nuget-key": {
+    "true": ["NUGET_KEY=oy2abcdefghijklmnopqrstuvwxyz0123456789abcdefg"],
+    "false": ["NUGET_KEY=oy2short"]
+  },
+  "docker-hub-pat": {
+    "true": ["DOCKER_TOKEN=dckr_pat_abcdefghijklmnopqrst"],
+    "false": ["DOCKER_TOKEN=dckr_pat_short"]
+  },
+  "slack-token": {
+    "true": ["SLACK_BOT_TOKEN=xoxb-123456789012-1234567890123-abcdefghijklmnopqrstuvwx"],
+    "false": ["SLACK_BOT_TOKEN=xoxb-xxxx"]
+  },
+  "slack-webhook": {
+    "true": ["HOOK=https://hooks.slack.com/services/T1A2B3C4D/B5E6F7G8H/aBcDeFgHiJkLmNoPqRsTuVwX"],
+    "false": ["HOOK=https://hooks.slack.com/services/bad"]
+  },
+  "discord-bot-token": {
+    "true": ["DISCORD_TOKEN=MTIzNDU2Nzg5MDEyMzQ1Njc4.GaBcDe.abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["DISCORD_TOKEN=short.token.here"]
+  },
+  "discord-webhook": {
+    "true": ["HOOK=https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN"],
+    "false": ["HOOK=https://discord.com/api/webhooks/bad"]
+  },
+  "telegram-bot-token": {
+    "true": ["TELEGRAM_BOT=1234567890:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"],
+    "false": ["TELEGRAM_BOT=123:short"]
+  },
+  "twilio-key": {
+    "true": ["twilio_auth_token=0123456789abcdef0123456789abcdef"],
+    "false": ["SK0123456789abcdef0123456789abcdef"]
+  },
+  "twilio-account-sid": {
+    "true": ["TWILIO_ACCOUNT_SID=ACabcdef0123456789abcdef0123456789"],
+    "false": ["TWILIO_ACCOUNT_SID=ACshort"]
+  },
+  "sendgrid-key": {
+    "true": ["SENDGRID_API_KEY=SG.abcdefghijklmnopqrstuv.abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRS"],
+    "false": ["SENDGRID_API_KEY=SG.xx.yy"]
+  },
+  "mailgun-key": {
+    "true": ["mailgun_api_key=key-0123456789abcdef0123456789abcdef"],
+    "false": ["mailgun_api_key=key-xxxx"]
+  },
+  "postmark-token": {
+    "true": ["postmark_server_token=01234567-89ab-cdef-0123-456789abcdef"],
+    "false": ["postmark_server_token=short"]
+  },
+  "resend-key": {
+    "true": ["RESEND_API_KEY=re_abcdefghijklmnopqrst"],
+    "false": ["RESEND_API_KEY=re_xxxx"]
+  },
+  "stripe-secret": {
+    "true": ["STRIPE_KEY=sk_live_abcdefghijklmnopqrstuvwx"],
+    "false": ["STRIPE_KEY=sk_live_xxxx"]
+  },
+  "stripe-test": {
+    "true": ["STRIPE_KEY=sk_test_abcdefghijklmnopqrstuvwx"],
+    "false": ["STRIPE_KEY=sk_test_xxxx"]
+  },
+  "square-access": {
+    "true": ["SQUARE_TOKEN=sq0atp-abcdefghijklmnopqrst"],
+    "false": ["SQUARE_TOKEN=sq0atp-xxxx"]
+  },
+  "paypal-braintree": {
+    "true": ["BT_TOKEN=access_token$production$abcdefghijklmnop$abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["BT_TOKEN=access_token$production$short"]
+  },
+  "razorpay-key": {
+    "true": ["RAZORPAY_KEY=rzp_live_abcdefghijklmn"],
+    "false": ["RAZORPAY_KEY=rzp_live_short"]
+  },
+  "flutterwave-key": {
+    "true": ["FLW_SECRET=FLWSECK_TEST-abcdefghijklmnopqrst"],
+    "false": ["FLW_SECRET=FLWSECK_short"]
+  },
+  "supabase-pat": {
+    "true": ["SUPABASE_TOKEN=sbp_0123456789abcdef0123456789abcdef01234567"],
+    "false": ["SUPABASE_TOKEN=sbp_xxxx"]
+  },
+  "supabase-service-role": {
+    "true": ["role=service_role\nJWT=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.abcdefghijklmnopqrstuvwxyz0123456789"],
+    "false": ["JWT=eyJhbGciOiJIUzI1NiJ9.eyJzdWIifQ.sig"]
+  },
+  "planetscale-token": {
+    "true": ["PSCALE=pscale_tkn_abcdefghijklmnopqrst"],
+    "false": ["PSCALE=pscale_tkn_xxxx"]
+  },
+  "neon-key": {
+    "true": ["NEON_API_KEY=napi_abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["NEON_API_KEY=napi_xxxx"]
+  },
+  "upstash-token": {
+    "true": ["upstash_redis_rest_token=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN"],
+    "false": ["upstash_redis_rest_token=short"]
+  },
+  "firebase-key": {
+    "true": ["firebase_server_key=AAAAabcdefg:APA91b_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEF"],
+    "false": ["firebase_server_key=AAAA:short"]
+  },
+  "datadog-api-key": {
+    "true": ["dd_api_key=0123456789abcdef0123456789abcdef"],
+    "false": ["dd_api_key=short"]
+  },
+  "datadog-app-key": {
+    "true": ["dd_app_key=0123456789abcdef0123456789abcdef01234567"],
+    "false": ["dd_app_key=short"]
+  },
+  "sentry-token": {
+    "true": ["SENTRY_AUTH=sntrys_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcd"],
+    "false": ["SENTRY_AUTH=sntrys_xxxx"]
+  },
+  "grafana-token": {
+    "true": ["GRAFANA=glsa_abcdefghijklmnopqrstuvwxyz012345_AbCdEf"],
+    "false": ["GRAFANA=glsa_short"]
+  },
+  "posthog-key": {
+    "true": ["POSTHOG=phc_abcdefghijklmnopqrstuvwxyz012345"],
+    "false": ["POSTHOG=phc_xxxx"]
+  },
+  "newrelic-key": {
+    "true": ["NEW_RELIC=NRAK-ABCDEFGHIJKLMNOPQRSTUVWXYZ0"],
+    "false": ["NEW_RELIC=NRAK-SHORT"]
+  },
+  "vercel-token": {
+    "true": ["vercel_token=abcdefghijklmnopqrstuvwx"],
+    "false": ["vercel_token=short"]
+  },
+  "netlify-token": {
+    "true": ["netlify_access_token=abcdefghijklmnopqrstuvwxyz0123456789ABCD"],
+    "false": ["netlify_access_token=short"]
+  },
+  "fly-token": {
+    "true": ["FLY_API_TOKEN=fo1_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN"],
+    "false": ["FLY_API_TOKEN=fo1_xxxx"]
+  },
+  "railway-token": {
+    "true": ["railway_api_token=abcdefghijklmnopqrst"],
+    "false": ["railway_api_token=short"]
+  },
+  "private-key-block": {
+    "true": ["-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n-----END RSA PRIVATE KEY-----"],
+    "false": ["-----BEGIN CERTIFICATE-----\nMIIE\n-----END CERTIFICATE-----"]
+  },
+  "age-secret-key": {
+    "true": ["AGE-SECRET-KEY-1QYQSZQGQRQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQWQ"],
+    "false": ["AGE-SECRET-KEY-1SHORT"]
+  },
+  "ssh-private-key": {
+    "true": ["-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjE=\n-----END OPENSSH PRIVATE KEY-----"],
+    "false": ["-----BEGIN PUBLIC KEY-----"]
+  },
+  "jwt": {
+    "true": ["token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"],
+    "false": ["token=eyJ.eyJ.sig"]
+  },
+  "db-url-creds": {
+    "true": ["DATABASE_URL=postgres://user:s3cretpass@localhost:5432/db"],
+    "false": ["DATABASE_URL=postgres://localhost:5432/db"]
+  },
+  "basic-auth-url": {
+    "true": ["PROXY=https://admin:supersecret99@proxy.example.com"],
+    "false": ["PROXY=https://proxy.example.com"]
+  },
+  "webhook-signing-secret": {
+    "true": ["STRIPE_WEBHOOK=whsec_abcdefghijklmnopqrstuvwx"],
+    "false": ["STRIPE_WEBHOOK=whsec_xxxx"]
+  },
+  "generic-assigned-secret": {
+    "true": ["api_key=\"Kx9mN2pL8qR4vY7wZ3aB1cD0\""],
+    "false": ["api_key=\"your_api_key_here\"", "password=\"password\""]
+  }
+}

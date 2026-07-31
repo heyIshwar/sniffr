@@ -11,10 +11,17 @@ export interface SecretRule {
   keywords: string[];
   regex: string;
   entropy: number;
+  checksum?: string;
+  verifyProvider?: string;
+  tags?: string[];
+  companion?: string;
+  contextRequired?: string;
+  confidenceCap?: number;
   re?: RegExp;
 }
 
 export interface RulePack {
+  schema: string;
   rules: SecretRule[];
   allowlist: { valuePatterns: string[] };
   allowlistRe: RegExp[];
@@ -22,10 +29,10 @@ export interface RulePack {
 
 function rulesDir(): string {
   if (process.env.SNIFFR_RULES) return process.env.SNIFFR_RULES;
-  const here = dirname(fileURLToPath(import.meta.url)); // npm/src or npm/dist
+  const here = dirname(fileURLToPath(import.meta.url));
   const candidates = [
-    join(here, "..", "..", "rules"), // repo root /rules
     join(here, "..", "rules"),
+    join(here, "..", "..", "rules"),
     join(process.cwd(), "rules"),
   ];
   for (const c of candidates) if (existsSync(join(c, "secrets.rules.json"))) return c;
@@ -33,7 +40,7 @@ function rulesDir(): string {
 }
 
 /** JS regex has no inline (?i); lift a leading (?i) into the flags. */
-function compile(pattern: string, base: string): RegExp {
+export function compile(pattern: string, base: string): RegExp {
   let flags = base;
   let src = pattern;
   if (src.startsWith("(?i)")) {
@@ -56,6 +63,20 @@ export function loadRules(): RulePack {
   const allowlistRe: RegExp[] = (raw.allowlist?.valuePatterns || []).map(
     (p: string) => compile(p, "")
   );
-  cached = { rules, allowlist: raw.allowlist, allowlistRe };
+  cached = {
+    schema: raw.$schema || "sniffr-rules/v1",
+    rules,
+    allowlist: raw.allowlist,
+    allowlistRe,
+  };
   return cached;
+}
+
+/** Reset cache (tests). */
+export function resetRulesCache(): void {
+  cached = undefined;
+}
+
+export function rulesPath(): string {
+  return join(rulesDir(), "secrets.rules.json");
 }

@@ -1,32 +1,36 @@
 {
   "name": "sniffr",
-  "version": "0.2.0",
-  "description": "Machine security analysis system — sniffs leaked AI/cloud keys, weak permissions, git exposure and host posture. SQLite-backed, renders a release.html dashboard.",
+  "version": "1.0.0",
+  "description": "Production-grade machine security scanner — secrets, perms, git exposure, agent/MCP configs, TUI triage, live verification.",
   "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heyIshwar/sniffr.git"
   },
   "homepage": "https://github.com/heyIshwar/sniffr#readme",
-  "keywords": ["security", "audit", "secrets", "cli", "scanner", "posture"],
+  "keywords": ["security", "audit", "secrets", "cli", "scanner", "posture", "mcp", "tui"],
   "bin": {
     "sniffr": "dist/index.js"
   },
   "files": [
     "dist",
     "rules",
-    "README.md"
+    "schemas",
+    "README.md",
+    "AGENTS.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/index.ts",
     "sniffr": "tsx src/index.ts",
+    "test": "tsx --test test/*.test.ts",
     "prepare": "tsc -p tsconfig.json || true"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
     "better-sqlite3": "^11.3.0",
     "commander": "^12.1.0",
     "picocolors": "^1.1.0"

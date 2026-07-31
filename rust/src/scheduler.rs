@@ -4,8 +4,7 @@ use crate::probes::{scan_git_expose, scan_perms, scan_secrets};
 use crate::rules::load_rules;
 use crate::util::{grade, score_findings};
 use crate::walker::collect_files;
-use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub struct RunResult {
     pub scan_id: i64,
@@ -31,7 +30,7 @@ pub fn run_audit(
 
     let files = collect_files(&roots, max_files);
     let pack = load_rules();
-    let ignored = HashSet::new();
+    let ignored = db.load_ignored();
 
     let mut findings = Vec::new();
     let run_all = probe_ids.is_empty();

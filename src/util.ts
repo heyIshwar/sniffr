@@ -14,14 +14,14 @@ export function entropy(s: string): number {
   return h;
 }
 
-/** Mask a secret: keep a short head + tail, hide the middle. */
+/** Mask a secret: keep short head + tail. Prefer first4…last2 for privacy. */
 export function mask(secret: string): string {
   const s = secret.trim();
-  if (s.length <= 12) return s.slice(0, 2) + "\u2026" + s.slice(-2);
-  // Preserve a recognisable prefix (e.g. sk-or-v1-) up to first run of entropy.
-  const head = s.slice(0, 10);
-  const tail = s.slice(-6);
-  return `${head}\u2026${tail}`;
+  if (s.length <= 8) return s.slice(0, 2) + "\u2026" + s.slice(-1);
+  if (s.length <= 16) return s.slice(0, 4) + "\u2026" + s.slice(-2);
+  // Recognisable prefix (sk-proj-, ghp_, AKIA…) up to 8 chars + last 2
+  const head = s.slice(0, Math.min(8, Math.floor(s.length / 3)));
+  return `${head}\u2026${s.slice(-2)}`;
 }
 
 export function fingerprint(...parts: (string | number)[]): string {

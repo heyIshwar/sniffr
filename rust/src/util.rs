@@ -12,12 +12,20 @@ mod hex {
     }
 }
 
+/// Match Node mask: first4…last2 (or first8…last2 for longer).
 pub fn mask(secret: &str) -> String {
     let s = secret.trim();
-    if s.len() <= 12 {
-        return format!("{}…{}", &s[..2.min(s.len())], &s[s.len().saturating_sub(2)..]);
+    let len = s.len();
+    if len <= 8 {
+        let head = &s[..2.min(len)];
+        let tail = &s[len.saturating_sub(1)..];
+        return format!("{}…{}", head, tail);
     }
-    format!("{}…{}", &s[..10], &s[s.len() - 6..])
+    if len <= 16 {
+        return format!("{}…{}", &s[..4], &s[len - 2..]);
+    }
+    let head_len = 8.min(len / 3);
+    format!("{}…{}", &s[..head_len], &s[len - 2..])
 }
 
 pub fn entropy(s: &str) -> f64 {

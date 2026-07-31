@@ -13,25 +13,22 @@ npx github:heyIshwar/sniffr audit . \
 ```
 
 - Exit `0` = no findings at/above `--fail-on` (default `high`)
-- Exit `1` = findings at/above threshold
+- Exit `1` = findings at/above threshold (or live key if `--fail-on verified`)
 - Exit `2` = runtime error
 - Exit `3` = bad args / empty scope
+
+## Edge (pre-commit)
+
+```bash
+npx github:heyIshwar/sniffr protect --staged --quiet --fail-on high
+npx github:heyIshwar/sniffr init   # installs hook + baseline
+```
 
 ## Scope before scan
 
 ```bash
-# suggest dirs (no scan, no secret reads beyond path listing)
 npx github:heyIshwar/sniffr scope suggest --format json
-
-# dry-run resolved scope
 npx github:heyIshwar/sniffr audit . --dry-run --format json
-
-# explicit roots + excludes
-npx github:heyIshwar/sniffr audit . \
-  --include ../other-app \
-  --exclude node_modules \
-  --exclude dist \
-  --scope repo
 ```
 
 | Profile | Scans |
@@ -46,7 +43,7 @@ npx github:heyIshwar/sniffr audit . \
 | `--format` | Use |
 |---|---|
 | `json` | Full report envelope (`sniffr/report/v1`) — **use this** |
-| `sarif` | CI / GitHub code scanning |
+| `sarif` | CI / GitHub code scanning (real `rules[]` + fingerprints) |
 | `md` | human-readable table |
 | `text` | terminal summary (default) |
 
@@ -55,19 +52,26 @@ Schema: [`schemas/report.v1.json`](schemas/report.v1.json)
 ### Report fields agents should read
 
 - `posture.score` / `posture.counts` — overall risk
-- `findings[]` — each item has `fingerprint`, `severity`, `resource`, `line`, `evidenceMasked`, `remediation`
+- `findings[]` — `fingerprint`, `severity`, `resource`, `line`, `evidenceMasked`, `confidence`, `verification`, `remediation`
 - `actions[]` — suggested fixes; only `type=chmod` with `auto=true` is safe to auto-apply via `remediate --apply`
+
+## MCP server
+
+```bash
+npx github:heyIshwar/sniffr mcp              # read-only
+npx github:heyIshwar/sniffr mcp --allow-write # enables ignore_add
+```
+
+Tools: `sniffr_audit`, `sniffr_findings`, `sniffr_posture`, `sniffr_rules_list`, `sniffr_ignore_add`. Resource: `sniffr://report/latest`.
 
 ## Follow-up commands
 
 ```bash
-# query latest scan
 npx github:heyIshwar/sniffr findings --format json --severity critical
-
-# baseline a known false positive
+npx github:heyIshwar/sniffr findings --verified verified
 npx github:heyIshwar/sniffr ignore add <fingerprint> --reason "test fixture"
-
-# dry-run fixes
+npx github:heyIshwar/sniffr audit . --verify --fail-on verified
+npx github:heyIshwar/sniffr tui
 npx github:heyIshwar/sniffr remediate
 npx github:heyIshwar/sniffr remediate --apply   # chmod only
 ```
@@ -79,6 +83,7 @@ npx github:heyIshwar/sniffr remediate --apply   # chmod only
 3. Use `--max-files N` on huge trees
 4. Prefer `--dry-run` when scope is uncertain
 5. `rotate` actions require human confirmation — do not auto-rotate keys
+6. `--verify` is opt-in; sends secret only to its own provider over HTTPS, never logged
 
 ## Rust bench twin
 
@@ -88,11 +93,11 @@ cd rust && cargo build --release
 ./scripts/bench.sh testdata/fixture
 ```
 
-Rust v0.2: `secrets`, `perms`, `git-expose` only. Same fingerprints as Node on shared fixtures.
+Rust: `secrets`, `perms`, `git-expose` only. Same fingerprints as Node on shared fixtures.
 
 ## Shared contract (Node + Rust)
 
-- Rules: `rules/secrets.rules.json`
+- Rules: `rules/secrets.rules.json` (`sniffr-rules/v2`)
 - Fingerprint: `sha256(parts joined by \\0)[:16]`
 - DB: `~/.sniffr/sniffr.db` (WAL SQLite)
-- Posture: `100 - min(100, round(8 * sqrt(sum(severityWeight))))`
+- Posture: `100 - min(100, round(8 * sqrt(sum(severityWeight))))` (verified findings ×1.5)

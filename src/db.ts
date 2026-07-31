@@ -3,6 +3,7 @@ import { mkdirSync, chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import type { Finding } from "./types.js";
+import { SEVERITY_RANK } from "./types.js";
 
 export type DB = Database.Database;
 
@@ -43,6 +44,8 @@ CREATE TABLE IF NOT EXISTS findings (
   evidence_masked TEXT,
   remediation TEXT,
   verified TEXT,
+  verified_at TEXT,
+  confidence REAL,
   status TEXT DEFAULT 'new',
   meta TEXT,
   UNIQUE(fingerprint)
@@ -72,13 +75,14 @@ CREATE INDEX IF NOT EXISTS idx_findings_sev ON findings(severity);
 `;
 
 const DEFAULT_CONFIG: Record<string, string> = {
-  "render.html": "true",
+  "render.html": "false",
   "render.html.path": join(homedir(), ".sniffr", "release.html"),
   "render.md": "false",
   "render.md.path": join(homedir(), ".sniffr", "report.md"),
   "verify": "false",
   "enabled.probes": "*",
   "scope.respectGitignore": "true",
+  "retention.scans": "50",
 };
 
 export function openDb(path = defaultDbPath()): DB {
@@ -86,10 +90,16 @@ export function openDb(path = defaultDbPath()): DB {
   const db = new Database(path);
   db.pragma("journal_mode = WAL");
   db.exec(SCHEMA);
-  try {
-    db.exec("ALTER TABLE scans ADD COLUMN scope_json TEXT");
-  } catch {
-    /* already migrated */
+  for (const sql of [
+    "ALTER TABLE scans ADD COLUMN scope_json TEXT",
+    "ALTER TABLE findings ADD COLUMN verified_at TEXT",
+    "ALTER TABLE findings ADD COLUMN confidence REAL",
+  ]) {
+    try {
+      db.exec(sql);
+    } catch {
+      /* already migrated */
+    }
   }
   const ins = db.prepare("INSERT OR IGNORE INTO config(key,value) VALUES (?,?)");
   for (const [k, v] of Object.entries(DEFAULT_CONFIG)) ins.run(k, v);
@@ -159,9 +169,9 @@ export function startScan(
 const upsertFinding = (db: DB) =>
   db.prepare(`
     INSERT INTO findings
-      (fingerprint, first_scan_id, last_scan_id, probe_id, category, severity, title, resource, line, evidence_masked, remediation, meta, status)
+      (fingerprint, first_scan_id, last_scan_id, probe_id, category, severity, title, resource, line, evidence_masked, remediation, meta, confidence, status)
     VALUES
-      (@fingerprint, @scan, @scan, @probeId, @category, @severity, @title, @resource, @line, @evidenceMasked, @remediation, @meta, 'new')
+      (@fingerprint, @scan, @scan, @probeId, @category, @severity, @title, @resource, @line, @evidenceMasked, @remediation, @meta, @confidence, 'new')
     ON CONFLICT(fingerprint) DO UPDATE SET
       last_scan_id=@scan,
       severity=@severity,
@@ -171,7 +181,8 @@ const upsertFinding = (db: DB) =>
       evidence_masked=@evidenceMasked,
       remediation=@remediation,
       meta=@meta,
-      status=CASE WHEN findings.status='ignored' THEN 'ignored' ELSE 'known' END
+      confidence=@confidence,
+      status=CASE WHEN findings.status='ignored' THEN 'ignored' WHEN findings.status='rotated' THEN 'rotated' ELSE 'known' END
   `);
 
 export function writeFindings(db: DB, scanId: number, findings: Finding[]): void {
@@ -190,10 +201,28 @@ export function writeFindings(db: DB, scanId: number, findings: Finding[]): void
         evidenceMasked: f.evidenceMasked,
         remediation: f.remediation,
         meta: f.meta ? JSON.stringify(f.meta) : null,
+        confidence: f.confidence ?? null,
       });
     }
   });
   tx(findings);
+}
+
+export function setVerified(
+  db: DB,
+  fingerprint: string,
+  state: string,
+  checkedAt = new Date().toISOString()
+): void {
+  db.prepare("UPDATE findings SET verified=?, verified_at=? WHERE fingerprint=?").run(
+    state,
+    checkedAt,
+    fingerprint
+  );
+}
+
+export function setFindingStatus(db: DB, fingerprint: string, status: string): void {
+  db.prepare("UPDATE findings SET status=? WHERE fingerprint=?").run(status, fingerprint);
 }
 
 export function finishScan(
@@ -242,15 +271,20 @@ export interface FindingRow {
   evidence_masked: string;
   remediation: string;
   verified: string | null;
+  verified_at: string | null;
+  confidence: number | null;
   status: string;
   last_scan_id: number;
   meta: string | null;
 }
 
 export function findingsForScan(db: DB, scanId: number): FindingRow[] {
-  return db
-    .prepare("SELECT * FROM findings WHERE last_scan_id=? ORDER BY severity")
+  const rows = db
+    .prepare("SELECT * FROM findings WHERE last_scan_id=?")
     .all(scanId) as FindingRow[];
+  return rows.sort(
+    (a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9)
+  );
 }
 
 export function latestScanId(db: DB): number | undefined {
@@ -258,4 +292,21 @@ export function latestScanId(db: DB): number | undefined {
     | { id: number }
     | undefined;
   return r?.id;
+}
+
+/** Keep last N scans; delete older scans + orphaned posture rows. */
+export function pruneScans(db: DB, keep = 50): number {
+  const rows = db
+    .prepare("SELECT id FROM scans ORDER BY id DESC")
+    .all() as { id: number }[];
+  if (rows.length <= keep) return 0;
+  const drop = rows.slice(keep).map((r) => r.id);
+  const tx = db.transaction(() => {
+    for (const id of drop) {
+      db.prepare("DELETE FROM posture WHERE scan_id=?").run(id);
+      db.prepare("DELETE FROM scans WHERE id=?").run(id);
+    }
+  });
+  tx();
+  return drop.length;
 }

@@ -61,6 +61,7 @@ export function renderHtml(db: DB, scanId: number, outPath: string): string {
       ev: f.evidence_masked,
       fix: f.remediation,
       status: f.status,
+      conf: f.confidence,
     })),
   };
 
@@ -75,69 +76,67 @@ export function renderHtml(db: DB, scanId: number, outPath: string): string {
   return outPath;
 }
 
+/** Self-contained — no CDN. */
 const TEMPLATE = `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>sniffr · security posture</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
- body{background:#faf9f6;font-family:'Inter',sans-serif;color:#14130f;-webkit-font-smoothing:antialiased}
- .num{font-feature-settings:'tnum' on;letter-spacing:-.02em}.mono{font-family:'JetBrains Mono',monospace}
- .section h2{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#6b6a62;margin:0 0 16px}
- table{border-collapse:collapse;width:100%;font-size:13px}
- thead th{background:#f3f0ea;text-align:left;padding:10px 14px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6b6a62}
- tbody td{padding:9px 14px;border-bottom:1px solid #e8e6df;vertical-align:top}
- tbody tr:nth-child(even){background:#fbfaf6}tbody tr:hover{background:#f3f0ea}
- .card{background:#fff;border:1px solid #e8e6df;border-radius:16px;box-shadow:0 1px 0 #f0ece4}
- .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
- .sev-critical{background:#fbe9e7;color:#9c2a25}.sev-high{background:#fbeee0;color:#b35413}
- .sev-medium{background:#fdf6e3;color:#8a6d1a}.sev-low{background:#eef2f8;color:#2348b8}.sev-info{background:#eee;color:#555}
+:root{--bg:#0f1419;--card:#1a222d;--border:#2a3544;--text:#e7ecf3;--muted:#8b9bb0;--accent:#3d9cf0;--crit:#f07178;--high:#ffb454;--med:#d4a017;--low:#7fd962}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 ui-sans-serif,system-ui,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:32px 20px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}h1 span{color:var(--accent)}
+.meta{color:var(--muted);font-size:12px;margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:28px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+.card .l{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.card .v{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--accent)}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:28px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;color:var(--muted);font-size:11px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+.sev-critical{background:#3a1a1c;color:var(--crit)}.sev-high{background:#3a2a14;color:var(--high)}
+.sev-medium{background:#3a3214;color:var(--med)}.sev-low{background:#1a2e1a;color:var(--low)}.sev-info{background:#222;color:#aaa}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.ev{color:var(--crit)}.bars{display:flex;flex-direction:column;gap:6px}
+.rowbar{display:flex;align-items:center;gap:8px;font-size:12px}
+.rowbar .n{width:100px;color:var(--muted)}.rowbar .t{flex:1;height:6px;background:var(--border);border-radius:3px}
+.rowbar .t>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
 </style></head><body>
-<div class="max-w-6xl mx-auto px-6 md:px-8 py-12">
- <header class="pb-7 mb-9 border-b border-[#e8e6df]">
-  <div class="flex items-baseline justify-between flex-wrap gap-3">
-   <div>
-    <div class="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#9c2a25] mb-2">Machine Security Posture</div>
-    <h1 class="text-5xl font-black tracking-tight">sniffr<span class="text-[#9c2a25]">.</span></h1>
-   </div>
-   <div id="meta" class="text-xs text-[#6b6a62] text-right shrink-0"></div>
-  </div>
- </header>
- <section class="section mb-11"><h2>Posture</h2>
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="kpis"></div>
- </section>
- <section class="section mb-11"><h2>Findings · Breakdown</h2>
-  <div class="grid lg:grid-cols-3 gap-4">
-   <div class="lg:col-span-2 card p-5"><div class="text-sm font-semibold mb-3">By category</div><div style="position:relative;height:260px"><canvas id="cat"></canvas></div></div>
-   <div class="card p-5"><div class="text-sm font-semibold mb-3">By severity</div><div style="position:relative;height:260px"><canvas id="sev"></canvas></div></div>
-  </div>
-  <div class="card p-5 mt-4"><div class="text-sm font-semibold mb-3">Posture trend</div><div style="position:relative;height:180px"><canvas id="trend"></canvas></div></div>
- </section>
- <section class="section mb-11"><h2>Findings</h2>
-  <div class="card overflow-hidden"><table><thead><tr><th>Sev</th><th>Title</th><th>Resource</th><th>Evidence</th><th>Fix</th></tr></thead><tbody id="rows"></tbody></table></div>
- </section>
- <footer class="mt-10 pt-6 border-t border-[#e8e6df] text-xs text-[#6b6a62] flex justify-between"><span>sniffr — machine security analysis system</span><span class="mono">auto-generated · do not edit</span></footer>
+<div class="wrap">
+ <h1>sniffr<span>.</span></h1>
+ <div class="meta" id="meta"></div>
+ <div class="grid" id="kpis"></div>
+ <h2>By severity</h2>
+ <div class="card bars" id="sevbars"></div>
+ <h2>By category</h2>
+ <div class="card bars" id="catbars"></div>
+ <h2>Findings</h2>
+ <div class="card" style="padding:0;overflow:auto">
+  <table><thead><tr><th>Sev</th><th>Title</th><th>Resource</th><th>Evidence</th><th>Fix</th></tr></thead>
+  <tbody id="rows"></tbody></table>
+ </div>
+ <footer><span>sniffr — offline dashboard</span><span class="mono">auto-generated</span></footer>
 </div>
 <script>
 const D=/*__DATA__*/;
-const SC={critical:'#9c2a25',high:'#b35413',medium:'#8a6d1a',low:'#2348b8',info:'#888'};
-document.getElementById('meta').innerHTML=
- '<div>Host: <b class="text-[#14130f]">'+D.scan.host+' ('+D.scan.os+')</b></div>'+
- '<div>Scope: <span class="mono text-[#14130f]">'+D.scan.root+'</span></div>'+
- '<div class="mono">'+new Date(D.scan.when).toLocaleString()+'</div>';
-const gColor=D.scan.score>=75?'#1f7a3a':D.scan.score>=50?'#8a6d1a':'#9c2a25';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('meta').textContent=D.scan.host+' ('+D.scan.os+') · '+D.scan.root+' · '+new Date(D.scan.when).toLocaleString();
+const g=D.scan.score>=75?'#7fd962':D.scan.score>=50?'#d4a017':'#f07178';
 document.getElementById('kpis').innerHTML=[
- ['Posture Score','<span style="color:'+gColor+'">'+D.scan.score+'<span class="text-lg text-[#6b6a62] font-bold">/100</span></span>','<span class="pill sev-'+(D.scan.score>=75?'low':D.scan.score>=50?'medium':'critical')+'">'+D.scan.grade+'</span>'],
- ['Total Findings',D.scan.total,'<span class="text-xs text-[#6b6a62]">across all probes</span>'],
- ['Critical + High','<span class="text-[#9c2a25]">'+(D.sev.critical+D.sev.high)+'</span>','<span class="text-xs text-[#6b6a62]">need action now</span>'],
- ['Categories',Object.keys(D.cats).length,'<span class="text-xs text-[#6b6a62]">checked</span>'],
-].map(function(k){return '<div class="card p-5"><div class="text-[11px] font-semibold uppercase tracking-wider text-[#6b6a62] mb-2">'+k[0]+'</div><div class="text-4xl font-black num">'+k[1]+'</div><div class="text-xs mt-2">'+k[2]+'</div></div>'}).join('');
-document.getElementById('rows').innerHTML=D.findings.map(function(f){return '<tr><td><span class="pill sev-'+f.sev+'">'+f.sev+'</span></td><td class="font-semibold">'+f.title+'</td><td class="mono text-xs">'+f.res+(f.line?':'+f.line:'')+'</td><td class="mono text-xs text-[#9c2a25]">'+f.ev+'</td><td class="text-xs text-[#6b6a62]">'+f.fix+'</td></tr>'}).join('') || '<tr><td colspan="5" class="text-center text-[#6b6a62] py-8">No findings. Clean machine.</td></tr>';
+ ['Posture',D.scan.score+'/100',D.scan.score],
+ ['Findings',D.scan.total,null],
+ ['Critical+High',(D.sev.critical||0)+(D.sev.high||0),null],
+ ['Grade',D.scan.grade,null],
+].map(k=>'<div class="card"><div class="l">'+esc(k[0])+'</div><div class="v" style="'+(k[0]==='Posture'?'color:'+g:'')+'">'+esc(k[1])+'</div>'+(k[2]!=null?'<div class="bar"><i style="width:'+k[2]+'%"></i></div>':'')+'</div>').join('');
+const maxS=Math.max(1,...Object.values(D.sev));
+document.getElementById('sevbars').innerHTML=['critical','high','medium','low','info'].filter(s=>D.sev[s]).map(s=>'<div class="rowbar"><span class="n">'+s+'</span><div class="t"><i style="width:'+(D.sev[s]/maxS*100)+'%;background:var(--'+({critical:'crit',high:'high',medium:'med',low:'low',info:'muted'}[s])+')"></i></div><span>'+D.sev[s]+'</span></div>').join('')||'<div class="meta">none</div>';
 const cats=Object.entries(D.cats).sort((a,b)=>b[1]-a[1]);
-new Chart(cat,{type:'bar',data:{labels:cats.map(c=>c[0]),datasets:[{data:cats.map(c=>c[1]),backgroundColor:'#c96442',borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f0ece4'},ticks:{precision:0}},y:{grid:{display:false}}}}});
-const se=['critical','high','medium','low','info'].filter(s=>D.sev[s]>0);
-new Chart(sev,{type:'doughnut',data:{labels:se,datasets:[{data:se.map(s=>D.sev[s]),backgroundColor:se.map(s=>SC[s]),borderColor:'#fff',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,font:{size:11}}}}}});
-new Chart(trend,{type:'line',data:{labels:D.trend.map((_,i)=>i+1),datasets:[{data:D.trend,borderColor:'#1f7a3a',backgroundColor:'rgba(31,122,58,.08)',fill:true,tension:.35,borderWidth:2.5,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0ece4'},max:100,beginAtZero:true}}}});
+const maxC=Math.max(1,...cats.map(c=>c[1]));
+document.getElementById('catbars').innerHTML=cats.map(c=>'<div class="rowbar"><span class="n">'+esc(c[0])+'</span><div class="t"><i style="width:'+(c[1]/maxC*100)+'%"></i></div><span>'+c[1]+'</span></div>').join('')||'<div class="meta">none</div>';
+document.getElementById('rows').innerHTML=D.findings.map(f=>'<tr><td><span class="pill sev-'+esc(f.sev)+'">'+esc(f.sev)+'</span></td><td>'+esc(f.title)+'</td><td class="mono">'+esc(f.res)+(f.line?':'+f.line:'')+'</td><td class="mono ev">'+esc(f.ev)+'</td><td style="color:var(--muted);font-size:12px">'+esc(f.fix)+'</td></tr>').join('')||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No findings. Clean.</td></tr>';
 </script></body></html>`;

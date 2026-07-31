@@ -1,124 +1,62 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import pc from "picocolors";
-import { homedir } from "node:os";
 import { join } from "node:path";
-import { chmodSync, writeFileSync } from "node:fs";
+import { chmodSync } from "node:fs";
 import {
-  openDb, defaultDbPath, getConfig, setConfig, allConfig, latestScanId,
-  findingsForScan, type DB,
+  defaultDbPath, getConfig, setConfig, allConfig, latestScanId, findingsForScan,
 } from "./db.js";
 import { ALL_PROBES } from "./registry.js";
 import { runScan, resolveProbes } from "./scheduler.js";
-import { renderHtml } from "./render/html.js";
 import {
-  buildReport, countAtOrAbove, reportToMd, reportToSarif,
+  buildReport, reportToMd, reportToSarif,
 } from "./render/json.js";
-import { grade } from "./scorer.js";
 import { resolveScope, suggestScopes } from "./scope.js";
-import type { Severity } from "./types.js";
+import { loadFileConfig } from "./config.js";
+import { scanStaged, installHook } from "./protect.js";
+import { writeBaseline } from "./baseline.js";
+import { runTui } from "./tui.js";
+import { startMcpServer } from "./mcp.js";
+import {
+  verifyFindings, resolveSecretFromFinding,
+} from "./verify.js";
+import {
+  withDb, emitOutput, renderArtifacts, summaryText, exitForFindings,
+  parseList, globalOpts, SEV_COLOR, type OutputFormat,
+} from "./cli.js";
 
-export type OutputFormat = "text" | "json" | "sarif" | "md";
-
-const SEV_COLOR: Record<string, (s: string) => string> = {
-  critical: pc.red, high: (s) => pc.yellow(s), medium: pc.magenta, low: pc.blue, info: pc.dim,
-};
-
-async function withDb<T>(opts: { db?: string }, fn: (db: DB) => T | Promise<T>): Promise<T> {
-  const db = openDb(opts.db || defaultDbPath());
-  try {
-    return await fn(db);
-  } finally {
-    db.close();
-  }
-}
-
-function emitOutput(body: string, format: OutputFormat, out?: string) {
-  if (out) {
-    writeFileSync(out, body);
-    if (format === "text") console.log(pc.green(`  wrote ${out}`));
-  } else {
-    console.log(body);
-  }
-}
-
-function renderArtifacts(db: DB, scanId: number, opts: { renderHtml?: boolean }) {
-  const out: string[] = [];
-  if (opts.renderHtml !== false && getConfig(db, "render.html") !== "false") {
-    const p = getConfig(db, "render.html.path") || join(homedir(), ".sniffr", "release.html");
-    renderHtml(db, scanId, p);
-    out.push(p);
-  }
-  if (getConfig(db, "render.md") === "true") {
-    const p = getConfig(db, "render.md.path") || join(homedir(), ".sniffr", "report.md");
-    writeFileSync(p, reportToMd(buildReport(db, scanId)));
-    try { chmodSync(p, 0o600); } catch {}
-    out.push(p);
-  }
-  return out;
-}
-
-function summaryText(db: DB, scanId: number, score: number, counts: Record<string, number>) {
-  const g = grade(score);
-  const col = score >= 75 ? pc.green : score >= 50 ? pc.yellow : pc.red;
-  console.error("");
-  console.error(`  ${pc.bold("Posture")}  ${col(pc.bold(String(score) + "/100"))}  ${col(g)}`);
-  const parts = ["critical", "high", "medium", "low"]
-    .filter((s) => counts[s])
-    .map((s) => SEV_COLOR[s](`${counts[s]} ${s}`));
-  console.error(`  ${pc.bold("Findings")} ${parts.join(pc.dim(" · ")) || pc.green("none")}`);
-}
-
-function exitForFindings(counts: Record<string, number>, failOn: Severity): number {
-  return countAtOrAbove(counts, failOn) > 0 ? 1 : 0;
-}
-
-function parseIncludes(val: string | undefined): string[] | undefined {
-  if (!val) return undefined;
-  return val.split(",").map((s) => s.trim()).filter(Boolean);
-}
-
-function parseExcludes(val: string | undefined): string[] | undefined {
-  return parseIncludes(val);
-}
+const fileCfg = loadFileConfig();
 
 const program = new Command();
 program
   .name("sniffr")
-  .description("Machine security analysis — sniffs leaked keys, weak perms, git exposure, host posture")
-  .version("0.2.0")
+  .description("Machine security analysis — secrets, perms, git exposure, agent configs, host posture")
+  .version("1.0.0")
   .option("--db <path>", "SQLite database path")
-  .option("--format <fmt>", "text | json | sarif | md", "text")
+  .option("--format <fmt>", "text | json | sarif | md", fileCfg.format || "text")
   .option("--out <path>", "write output to file")
-  .option("--fail-on <sev>", "exit 1 if findings at/above severity", "high")
-  .option("--quiet", "suppress progress (json goes to stdout, progress to stderr)");
-
-function globalOpts(cmd: Command) {
-  return cmd.optsWithGlobals() as {
-    db?: string;
-    format: OutputFormat;
-    out?: string;
-    failOn: Severity;
-    quiet?: boolean;
-  };
-}
+  .option("--fail-on <sev>", "exit 1 if findings at/above severity (or 'verified')", fileCfg.failOn || "high")
+  .option("--quiet", "suppress progress");
 
 program
   .command("audit")
-  .description("Run all enabled probes, score posture, render dashboard")
+  .description("Run all enabled probes, score posture")
   .argument("[root]", "directory to scan", process.cwd())
   .option("--include <dirs>", "comma-separated extra roots")
   .option("--exclude <globs>", "comma-separated exclude patterns")
-  .option("--scope <profile>", "project | repo | workspace | dev")
-  .option("--max-files <n>", "cap files walked", parseInt)
+  .option("--scope <profile>", "project | repo | workspace | dev", fileCfg.scope)
+  .option("--max-files <n>", "cap files walked", (v) => parseInt(v, 10))
   .option("--dry-run", "show resolved scope without scanning")
+  .option("--verify", "opt-in live secret verification", fileCfg.verify || false)
+  .option("--verify-timeout <ms>", "verify timeout ms", (v) => parseInt(v, 10), 5000)
+  .option("--html", "write HTML dashboard")
   .option("--no-render", "skip HTML dashboard")
   .action(async (root, opts, cmd) => {
     const g = globalOpts(cmd);
     const scope = resolveScope({
       root,
-      includes: parseIncludes(opts.include),
-      excludes: parseExcludes(opts.exclude),
+      includes: parseList(opts.include) || fileCfg.include,
+      excludes: parseList(opts.exclude) || fileCfg.exclude,
       profile: opts.scope,
     });
     if (!scope.roots.length) {
@@ -130,7 +68,7 @@ program
       const body =
         g.format === "json"
           ? JSON.stringify({ dryRun: true, scope }, null, 2)
-          : `Would scan:\n${scope.roots.map((r) => "  " + r).join("\n")}`;
+          : `Would scan:\n${scope.roots.map((r: string) => "  " + r).join("\n")}`;
       emitOutput(body, g.format, g.out);
       return;
     }
@@ -145,11 +83,15 @@ program
         scope,
         probes,
         quiet: g.quiet || g.format !== "text",
-        maxFiles: opts.maxFiles,
+        maxFiles: opts.maxFiles ?? fileCfg.maxFiles,
         respectGitignore: respectGi,
+        verify: !!opts.verify,
+        verifyTimeoutMs: opts.verifyTimeout,
       });
       const report = buildReport(db, r.scanId, { filesScanned: r.filesScanned, dbPath: g.db || defaultDbPath() });
-      const files = renderArtifacts(db, r.scanId, { renderHtml: g.format === "text" && !opts.noRender });
+      const files = renderArtifacts(db, r.scanId, {
+        renderHtml: opts.html === true ? true : g.format === "text" && !opts.noRender && opts.html ? true : false,
+      });
       if (g.format === "json") emitOutput(JSON.stringify(report, null, 2), g.format, g.out);
       else if (g.format === "sarif") emitOutput(reportToSarif(report), g.format, g.out);
       else if (g.format === "md") emitOutput(reportToMd(report), g.format, g.out);
@@ -157,7 +99,11 @@ program
         summaryText(db, r.scanId, r.score, r.counts);
         for (const f of files) console.error(`  ${pc.cyan("rendered")} ${f}`);
       }
-      process.exitCode = exitForFindings(r.counts, g.failOn);
+      if (g.failOn === "verified") {
+        process.exitCode = r.findings.some((f) => f.verification?.state === "verified") ? 1 : 0;
+      } else {
+        process.exitCode = exitForFindings(r.counts, g.failOn);
+      }
     });
   });
 
@@ -169,14 +115,16 @@ program
   .option("--include <dirs>", "comma-separated extra roots")
   .option("--exclude <globs>", "comma-separated exclude patterns")
   .option("--scope <profile>", "project | repo | workspace | dev")
-  .option("--max-files <n>", "cap files walked", parseInt)
-  .option("--no-render", "skip HTML dashboard")
+  .option("--max-files <n>", "cap files walked", (v) => parseInt(v, 10))
+  .option("--verify", "opt-in live verification")
+  .option("--html", "write HTML dashboard")
+  .option("--no-render", "skip HTML")
   .action(async (probeIds: string[], opts, cmd) => {
     const g = globalOpts(cmd);
     const scope = resolveScope({
       root: opts.root,
-      includes: parseIncludes(opts.include),
-      excludes: parseExcludes(opts.exclude),
+      includes: parseList(opts.include),
+      excludes: parseList(opts.exclude),
       profile: opts.scope,
     });
     await withDb(g, async (db) => {
@@ -192,9 +140,10 @@ program
         probes,
         quiet: g.quiet || g.format !== "text",
         maxFiles: opts.maxFiles,
+        verify: !!opts.verify,
       });
       const report = buildReport(db, r.scanId, { filesScanned: r.filesScanned, dbPath: g.db || defaultDbPath() });
-      renderArtifacts(db, r.scanId, { renderHtml: g.format === "text" && !opts.noRender });
+      renderArtifacts(db, r.scanId, { renderHtml: !!opts.html });
       if (g.format === "json") emitOutput(JSON.stringify(report, null, 2), g.format, g.out);
       else if (g.format === "sarif") emitOutput(reportToSarif(report), g.format, g.out);
       else if (g.format === "md") emitOutput(reportToMd(report), g.format, g.out);
@@ -204,8 +153,133 @@ program
   });
 
 program
-  .command("scope")
-  .description("Scope helpers")
+  .command("protect")
+  .description("Edge scan — staged files only (pre-commit)")
+  .option("--staged", "scan git staged files", true)
+  .action((opts, cmd) => {
+    const g = globalOpts(cmd);
+    const findings = scanStaged(process.cwd());
+    if (g.format === "json") {
+      emitOutput(JSON.stringify({ findings }, null, 2), g.format, g.out);
+    } else if (!g.quiet) {
+      if (!findings.length) console.error(pc.green("  protect: clean"));
+      else {
+        for (const f of findings) {
+          console.error(`  ${SEV_COLOR[f.severity](f.severity.padEnd(8))} ${f.title}`);
+          console.error(`    ${pc.dim(f.resource + (f.line ? ":" + f.line : ""))}  ${pc.red(f.evidenceMasked)}`);
+        }
+      }
+    }
+    const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 } as Record<string, number>;
+    for (const f of findings) counts[f.severity]++;
+    if (g.failOn === "verified") process.exitCode = 0;
+    else process.exitCode = exitForFindings(counts, g.failOn);
+  });
+
+program
+  .command("init")
+  .description("Install pre-commit hook + write baseline + print CI snippet")
+  .option("--baseline", "write .sniffr-baseline.json from latest scan", true)
+  .action(async (_opts, cmd) => {
+    const g = globalOpts(cmd);
+    try {
+      const hook = installHook(process.cwd());
+      console.error(pc.green(`  installed ${hook}`));
+    } catch (e: any) {
+      console.error(pc.red(`  hook: ${e.message}`));
+    }
+    await withDb(g, (db) => {
+      const id = latestScanId(db);
+      if (id) {
+        const rows = findingsForScan(db, id);
+        const p = writeBaseline(
+          process.cwd(),
+          rows.map((r) => ({ fingerprint: r.fingerprint, reason: "init baseline" }))
+        );
+        console.error(pc.green(`  wrote ${p} (${rows.length} fingerprints)`));
+      } else {
+        console.error(pc.dim("  no scan yet — run sniffr audit first for baseline"));
+      }
+    });
+    console.error(`
+${pc.bold("CI snippet:")}
+  - run: npx github:heyIshwar/sniffr audit . --format sarif --fail-on high --quiet --out sniffr.sarif
+  - uses: github/codeql-action/upload-sarif@v3
+    with:
+      sarif_file: sniffr.sarif
+`);
+  });
+
+program
+  .command("tui")
+  .description("Interactive findings triage (TTY)")
+  .option("--scan <id>", "scan id", (v) => parseInt(v, 10))
+  .action(async (opts, cmd) => {
+    const g = globalOpts(cmd);
+    await withDb(g, async (db) => {
+      const scanId = opts.scan ?? latestScanId(db);
+      const scan = scanId
+        ? (db.prepare("SELECT root FROM scans WHERE id=?").get(scanId) as { root: string } | undefined)
+        : undefined;
+      const root = scan?.root || process.cwd();
+      await runTui({
+        db,
+        scanId,
+        root,
+        onVerify: async (row) => {
+          const finding = {
+            probeId: row.probe_id,
+            category: row.category,
+            severity: row.severity as any,
+            title: row.title,
+            resource: row.resource,
+            line: row.line ?? undefined,
+            evidenceMasked: row.evidence_masked,
+            remediation: row.remediation,
+            fingerprint: row.fingerprint,
+            meta: row.meta ? JSON.parse(row.meta) : undefined,
+            verification: row.verified
+              ? { state: row.verified as any, checkedAt: row.verified_at ?? undefined }
+              : undefined,
+          };
+          await verifyFindings(db, [finding], {
+            force: true,
+            resolveSecret: (f) => resolveSecretFromFinding(f, root),
+          });
+        },
+        onVerifyAll: async (rows) => {
+          const findings = rows.map((row) => ({
+            probeId: row.probe_id,
+            category: row.category,
+            severity: row.severity as any,
+            title: row.title,
+            resource: row.resource,
+            line: row.line ?? undefined,
+            evidenceMasked: row.evidence_masked,
+            remediation: row.remediation,
+            fingerprint: row.fingerprint,
+            meta: row.meta ? JSON.parse(row.meta) : undefined,
+          }));
+          await verifyFindings(db, findings, {
+            force: true,
+            resolveSecret: (f) => resolveSecretFromFinding(f, root),
+          });
+        },
+      });
+    });
+  });
+
+program
+  .command("mcp")
+  .description("Start MCP stdio server for agents")
+  .option("--allow-write", "allow sniffr_ignore_add")
+  .action(async (opts, cmd) => {
+    const g = globalOpts(cmd);
+    await startMcpServer({ dbPath: g.db || defaultDbPath(), allowWrite: !!opts.allowWrite });
+  });
+
+const scopeCmd = program.command("scope").description("Scope helpers");
+scopeCmd
   .command("suggest")
   .description("Suggest directories to scan (no scan performed)")
   .argument("[root]", "starting directory", process.cwd())
@@ -228,20 +302,17 @@ program
     withDb(g, (db) => {
       const enabled = getConfig(db, "enabled.probes") || "*";
       const set = enabled === "*" ? null : new Set(enabled.split(/[\s,]+/));
-      const lines = ALL_PROBES.map((p) => {
-        const on = !set || set.has(p.id);
-        return {
-          id: p.id,
-          category: p.category,
-          description: p.description,
-          enabled: on,
-        };
-      });
+      const lines = ALL_PROBES.map((p) => ({
+        id: p.id,
+        category: p.category,
+        description: p.description,
+        enabled: !set || set.has(p.id),
+      }));
       if (g.format === "json") emitOutput(JSON.stringify({ probes: lines }, null, 2), g.format, g.out);
       else {
         for (const p of lines) {
           console.log(
-            `  ${p.enabled ? pc.green("\u25cf") : pc.dim("\u25cb")} ${pc.bold(p.id.padEnd(16))} ${pc.dim(p.category.padEnd(12))} ${p.description}`
+            `  ${p.enabled ? pc.green("\u25cf") : pc.dim("\u25cb")} ${pc.bold(p.id.padEnd(16))} ${pc.dim(p.category.padEnd(14))} ${p.description}`
           );
         }
       }
@@ -279,6 +350,7 @@ program
   .option("--severity <sev>", "filter by severity")
   .option("--probe <id>", "filter by probe")
   .option("--status <status>", "filter by status")
+  .option("--verified <state>", "filter by verification state")
   .action((opts, cmd) => {
     const g = globalOpts(cmd);
     withDb(g, (db) => {
@@ -288,12 +360,15 @@ program
       if (opts.severity) rows = rows.filter((r) => r.severity === opts.severity);
       if (opts.probe) rows = rows.filter((r) => r.probe_id === opts.probe);
       if (opts.status) rows = rows.filter((r) => r.status === opts.status);
+      if (opts.verified) rows = rows.filter((r) => r.verified === opts.verified);
       if (g.format === "json")
         emitOutput(JSON.stringify({ findings: rows }, null, 2), g.format, g.out);
       else {
         if (!rows.length) return console.log(pc.green("no matching findings"));
         for (const r of rows) {
-          console.log(`  ${SEV_COLOR[r.severity](r.severity.padEnd(8))} ${pc.bold(r.title)}`);
+          const conf = r.confidence != null ? pc.dim(` conf=${r.confidence}`) : "";
+          const ver = r.verified ? pc.dim(` [${r.verified}]`) : "";
+          console.log(`  ${SEV_COLOR[r.severity](r.severity.padEnd(8))} ${pc.bold(r.title)}${ver}${conf}`);
           console.log(`    ${pc.dim(r.resource + (r.line ? ":" + r.line : ""))}  ${pc.red(r.evidence_masked)}`);
         }
         console.log(pc.dim(`\n  ${rows.length} findings`));
@@ -380,7 +455,7 @@ program
         process.exitCode = 3;
         return;
       }
-      emitOutput(body, g.format === "text" ? "text" : g.format, opts.out || g.out);
+      emitOutput(body, g.format === "text" ? "text" : g.format as OutputFormat, opts.out || g.out);
     });
   });
 

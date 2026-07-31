@@ -10,10 +10,12 @@ use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(name = "sniffr-rs", version = "0.2.0", about = "Rust performance twin of sniffr")]
+#[command(name = "sniffr-rs", version = "1.0.0", about = "Rust performance twin of sniffr")]
 struct Cli {
     #[arg(long, default_value = "~/.sniffr/sniffr.db")]
     db: PathBuf,
+    #[arg(long, default_value = "high")]
+    fail_on: String,
     #[command(subcommand)]
     cmd: Commands,
 }
@@ -62,6 +64,16 @@ fn dirs_home() -> Option<PathBuf> {
     std::env::var("HOME").ok().map(PathBuf::from)
 }
 
+fn should_fail(counts: &std::collections::HashMap<String, i32>, fail_on: &str) -> bool {
+    let order = ["critical", "high", "medium", "low", "info"];
+    let Some(idx) = order.iter().position(|s| *s == fail_on) else {
+        return counts.get("high").unwrap_or(&0) + counts.get("critical").unwrap_or(&0) > 0;
+    };
+    order[..idx + 1]
+        .iter()
+        .any(|s| counts.get(*s).unwrap_or(&0) > &0)
+}
+
 fn main() {
     let cli = Cli::parse();
     match cli.cmd {
@@ -79,13 +91,24 @@ fn main() {
             if format.as_deref() == Some("json") {
                 println!("{}", serde_json::to_string_pretty(&report).unwrap());
             } else if !quiet {
-                eprintln!("Posture {}/100 — {} findings ({} files)", result.score, result.findings.len(), result.files_scanned);
+                eprintln!(
+                    "Posture {}/100 — {} findings ({} files)",
+                    result.score,
+                    result.findings.len(),
+                    result.files_scanned
+                );
             }
-            if result.counts.get("high").unwrap_or(&0) + result.counts.get("critical").unwrap_or(&0) > 0 {
+            if should_fail(&result.counts, &cli.fail_on) {
                 std::process::exit(1);
             }
         }
-        Commands::Scan { probes, root, format, max_files, .. } => {
+        Commands::Scan {
+            probes,
+            root,
+            format,
+            max_files,
+            ..
+        } => {
             let db_path = expand_db(&cli.db);
             let db = db::Db::open(&db_path).expect("open db");
             let ids: Vec<&str> = probes.iter().map(|s| s.as_str()).collect();
@@ -101,6 +124,9 @@ fn main() {
                 println!("{}", serde_json::to_string_pretty(&report).unwrap());
             } else {
                 eprintln!("{} findings", result.findings.len());
+            }
+            if should_fail(&result.counts, &cli.fail_on) {
+                std::process::exit(1);
             }
         }
         Commands::Probes { format } => {

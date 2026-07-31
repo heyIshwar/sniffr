@@ -20,12 +20,15 @@ print(int(statistics.median(vals)))
 PY
 }
 
+# Parity compares shared probes only (secrets/perms/git-expose).
+SHARED='secrets,perms,git-expose'
+
 fingerprints() {
   local flavor="$1"
   local db="$2"
   if [[ "$flavor" == "node" ]]; then
-    node dist/index.js audit "$FIXTURE" --format json --quiet --db "$db" 2>/dev/null \
-      | python3 -c "import json,sys; print(','.join(sorted(f['fingerprint'] for f in json.load(sys.stdin)['findings'])))" || true
+    node dist/index.js scan secrets perms git-expose --root "$FIXTURE" --format json --quiet --db "$db" 2>/dev/null \
+      | python3 -c "import json,sys; print(','.join(sorted(f['fingerprint'] for f in json.load(sys.stdin)['findings'] if f.get('probeId') in ('secrets','perms','git-expose'))))" || true
   else
     "$ROOT/rust/target/release/sniffr-rs" --db "$db" audit "$FIXTURE" --format json --quiet 2>/dev/null \
       | python3 -c "import json,sys; print(','.join(sorted(f['fingerprint'] for f in json.load(sys.stdin)['findings'])))" || true
@@ -40,7 +43,7 @@ bench_flavor() {
     rm -f "$db"
     start=$(python3 -c "import time; print(int(time.time()*1000))")
     if [[ "$flavor" == "node" ]]; then
-      node dist/index.js audit "$FIXTURE" --format json --quiet --db "$db" >/dev/null 2>&1 || true
+      node dist/index.js scan secrets perms git-expose --root "$FIXTURE" --format json --quiet --db "$db" >/dev/null 2>&1 || true
     else
       "$ROOT/rust/target/release/sniffr-rs" --db "$db" audit "$FIXTURE" --format json --quiet >/dev/null 2>&1 || true
     fi

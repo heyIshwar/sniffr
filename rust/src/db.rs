@@ -86,6 +86,21 @@ impl Db {
         )?;
         Ok(())
     }
+
+    pub fn load_ignored(&self) -> std::collections::HashSet<String> {
+        let mut set = std::collections::HashSet::new();
+        let _ = self.conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS ignores (fingerprint TEXT PRIMARY KEY, reason TEXT, added_at TEXT)",
+        );
+        if let Ok(mut stmt) = self.conn.prepare("SELECT fingerprint FROM ignores") {
+            if let Ok(rows) = stmt.query_map([], |row| row.get::<_, String>(0)) {
+                for r in rows.flatten() {
+                    set.insert(r);
+                }
+            }
+        }
+        set
+    }
 }
 
 fn hostname() -> String {

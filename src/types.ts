@@ -1,5 +1,7 @@
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
+export type VerificationState = "verified" | "revoked" | "unverified" | "error";
+
 export interface FileEntry {
   abs: string;
   rel: string;
@@ -25,6 +27,8 @@ export interface Finding {
   remediation: string;
   /** stable identity for de-dup across scans */
   fingerprint: string;
+  confidence?: number;
+  verification?: { state: VerificationState; checkedAt?: string };
   meta?: Record<string, string | number | boolean>;
 }
 
@@ -57,4 +61,12 @@ export const SEVERITY_WEIGHT: Record<Severity, number> = {
   medium: 5,
   low: 2,
   info: 0,
+};
+
+export const SEVERITY_RANK: Record<string, number> = {
+  critical: 0,
+  high: 1,
+  medium: 2,
+  low: 3,
+  info: 4,
 };

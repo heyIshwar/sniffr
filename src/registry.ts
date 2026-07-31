@@ -3,11 +3,13 @@ import { secretsProbe } from "./probes/secrets.js";
 import { permsProbe } from "./probes/perms.js";
 import { gitExposeProbe } from "./probes/gitExpose.js";
 import { macosPostureProbe } from "./probes/macosPosture.js";
+import { agentConfigsProbe } from "./probes/agentConfigs.js";
 
 export const ALL_PROBES: Probe[] = [
   secretsProbe,
   permsProbe,
   gitExposeProbe,
+  agentConfigsProbe,
   macosPostureProbe,
 ];
 

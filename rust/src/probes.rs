@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 const MAX_BYTES: u64 = 2 * 1024 * 1024;
 
 fn severity_for(base: &str, file: &str) -> String {
-    let in_source = [".py", ".js", ".ts", ".go", ".java", ".rb", ".yaml", ".yml"]
+    let in_source = [".py", ".js", ".ts", ".tsx", ".jsx", ".go", ".java", ".rb", ".dart", ".yaml", ".yml"]
         .iter()
         .any(|ext| file.ends_with(ext));
     match (base, in_source) {
@@ -136,6 +136,32 @@ pub fn scan_perms(files: &[FileEntry], ignored: &HashSet<String>) -> Vec<Finding
     findings
 }
 
+fn git_repos(dirs: &[PathBuf], depth: usize) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if depth > 4 {
+        return out;
+    }
+    for dir in dirs {
+        if dir.join(".git").exists() {
+            out.push(dir.clone());
+            continue;
+        }
+        let Ok(entries) = fs::read_dir(dir) else { continue };
+        for e in entries.flatten() {
+            let p = e.path();
+            if !p.is_dir() {
+                continue;
+            }
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist" {
+                continue;
+            }
+            out.extend(git_repos(&[p], depth + 1));
+        }
+    }
+    out
+}
+
 pub fn scan_git_expose(scope_root: &Path, roots: &[PathBuf], ignored: &HashSet<String>) -> Vec<Finding> {
     let secret_re = regex::Regex::new(
         r"(^|/)(\.env(\.[\w.-]+)?|.*\.pem|.*\.key|id_rsa|id_ed25519|credentials\.json|secrets?\.ya?ml|.*_env_config\.json)$",
@@ -144,7 +170,7 @@ pub fn scan_git_expose(scope_root: &Path, roots: &[PathBuf], ignored: &HashSet<S
     let example = regex::Regex::new(r"\.(example|sample|template|dist)$").unwrap();
     let mut findings = Vec::new();
 
-    for root in roots {
+    for root in git_repos(roots, 0) {
         let git = root.join(".git");
         if !git.exists() {
             continue;

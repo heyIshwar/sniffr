@@ -9,8 +9,7 @@ export interface ScoreResult {
 
 /**
  * Posture score: start at 100, subtract severity-weighted penalty.
- * Penalty has diminishing returns (sqrt) so a noisy repo doesn't
- * instantly floor the score, but criticals still bite hard.
+ * Verified-live findings weigh 1.5x. Sqrt diminishing returns.
  */
 export function score(findings: Finding[]): ScoreResult {
   const counts: Record<Severity, number> = {
@@ -20,8 +19,10 @@ export function score(findings: Finding[]): ScoreResult {
 
   let raw = 0;
   for (const f of findings) {
+    if (f.meta?.status === "ignored") continue;
     counts[f.severity]++;
-    const w = SEVERITY_WEIGHT[f.severity];
+    let w = SEVERITY_WEIGHT[f.severity];
+    if (f.verification?.state === "verified") w *= 1.5;
     raw += w;
     byCat[f.category] ??= { penalty: 0, count: 0 };
     byCat[f.category].penalty += w;

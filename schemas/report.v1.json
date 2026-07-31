@@ -61,6 +61,14 @@
           "evidenceMasked": { "type": "string" },
           "remediation": { "type": "string" },
           "status": { "type": "string" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "verification": {
+            "type": "object",
+            "properties": {
+              "state": { "enum": ["verified", "revoked", "unverified", "error"] },
+              "checkedAt": { "type": "string" }
+            }
+          },
           "meta": { "type": "object" }
         }
       }
